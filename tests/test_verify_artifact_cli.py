@@ -300,3 +300,90 @@ def test_strict_verifier_rejects_duplicate_source_digest(tmp_path: Path) -> None
     assert "duplicate" in payload["source_inventory_error"].lower()
 
 
+def test_verifier_rejects_dot_segment_artifact(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    artifact = tmp_path / "result.txt"
+    artifact.write_text("retained bytes", encoding="utf-8")
+    result = _verify_single_artifact(repo, artifact, "./result.txt", tmp_path)
+    assert result.returncode == 1
+    assert "invalid artifact path" in result.stdout
+
+
+def test_verifier_rejects_repeated_artifact_separator(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    folder = tmp_path / "nested"
+    folder.mkdir()
+    artifact = folder / "result.txt"
+    artifact.write_text("retained bytes", encoding="utf-8")
+    result = _verify_single_artifact(repo, artifact, "nested//result.txt", tmp_path)
+    assert result.returncode == 1
+    assert "invalid artifact path" in result.stdout
+
+
+def test_verifier_rejects_internal_parent_artifact(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    (tmp_path / "nested").mkdir()
+    artifact = tmp_path / "result.txt"
+    artifact.write_text("retained bytes", encoding="utf-8")
+    result = _verify_single_artifact(repo, artifact, "nested/../result.txt", tmp_path)
+    assert result.returncode == 1
+    assert "invalid artifact path" in result.stdout
+
+
+def test_verifier_rejects_backslash_artifact_identity(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    artifact = tmp_path / "nested\\result.txt"
+    artifact.write_text("retained bytes", encoding="utf-8")
+    result = _verify_single_artifact(repo, artifact, artifact.name, tmp_path)
+    assert result.returncode == 1
+    assert "invalid artifact path" in result.stdout
+
+
+def test_verifier_does_not_double_count_artifact_alias(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    artifact = tmp_path / "result.txt"
+    artifact.write_text("retained bytes", encoding="utf-8")
+    entries = [
+        {"relative_path": relative, "sha256": _sha256(artifact),
+         "size": artifact.stat().st_size}
+        for relative in ("result.txt", "./result.txt")
+    ]
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"artifacts": entries}), encoding="utf-8")
+    result = _run_artifact_check(repo, manifest)
+    assert result.returncode == 1
+    payload = json.loads(result.stdout)
+    assert payload["artifacts_verified"] == 1
+    assert "invalid artifact path: ./result.txt" in payload["failures"]
+
+
+def test_portable_summary_does_not_skip_parent_path_alias(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    entries = []
+    for name, content in (
+        ("summary.json", "{}\n"),
+        ("summary.csv", "metric,value\nloss,1\n"),
+        ("summary.md", "# Summary\n"),
+    ):
+        artifact = tmp_path / name
+        artifact.write_text(content, encoding="utf-8")
+        entries.append({"relative_path": name, "sha256": _sha256(artifact),
+                        "size": artifact.stat().st_size})
+    # This lexical path resolves outside runs/; it must not inherit that scope's
+    # portable omission even when the declared target is missing.
+    entries.append({"relative_path": "runs/../missing.txt", "sha256": "0" * 64,
+                    "size": 1})
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"artifacts": entries}), encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(repo / "scripts/verify_artifact.py"),
+         "--manifest", str(manifest), "--portable-summary"],
+        cwd=repo, text=True, capture_output=True,
+    )
+    assert result.returncode == 1
+    payload = json.loads(result.stdout)
+    assert payload["run_artifacts_explicitly_skipped"] == 0
+    assert "invalid artifact path: runs/../missing.txt" in payload["failures"]
+
+
+

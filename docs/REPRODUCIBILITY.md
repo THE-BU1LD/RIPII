@@ -26,6 +26,15 @@ otherwise hash-matching summary; a byte hash alone cannot disambiguate JSON.
 The follow-up fixtures are recorded in
 `research/engineering/source_verification_20261202/`.
 
+Artifact identities must be canonical relative POSIX paths: dot segments,
+parent traversal, repeated separators, and backslashes are rejected before
+filesystem reads or portable `runs/` omissions. This prevents aliases from
+inflating the verified-artifact count and prevents a path such as
+`runs/../missing.txt` from being silently omitted as a run artifact. Canonical
+run paths retain the explicitly reported portable-summary omission.
+The generated path-contract counterexamples and before/after receipts are in
+`research/engineering/artifact_paths_20261202/`.
+
 The repair and its generated regression fixtures are recorded in
 `research/engineering/source_verification_20261125/verification.json`.
 
@@ -74,3 +83,4 @@ python scripts/profile_world_efficiency.py \
 
 This is inference profiling on the recorded host. It does not compute-match training,
 and its profiler count covers only supported PyTorch operators.
+

@@ -78,8 +78,18 @@ def main() -> None:
             failures.append(f"duplicate artifact path: {relative}")
             continue
         seen.add(relative)
-        relative_parts = PurePosixPath(relative).parts
-        if not relative_parts or PurePosixPath(relative).is_absolute():
+        relative_path = PurePosixPath(relative)
+        relative_parts = relative_path.parts
+        # Keep one portable identity per artifact and validate it before the
+        # runs/ omission. Resolving first would hide aliases such as ./a and
+        # let runs/../a inherit an omission outside the runs directory.
+        if (
+            not relative_parts
+            or "\\" in relative
+            or relative_path.is_absolute()
+            or ".." in relative_parts
+            or relative_path.as_posix() != relative
+        ):
             failures.append(f"invalid artifact path: {relative}")
             continue
         unresolved_path = artifact_root.joinpath(*relative_parts)
@@ -213,4 +223,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 

@@ -1,0 +1,23 @@
+{
+  "base_commit": "18215b523814468f7278392d4a75657d59d37326",
+  "scope": "Canonical manifest artifact identities and portable runs omission",
+  "baseline": {
+    "passed": 14,
+    "failed": 6
+  },
+  "repaired": {
+    "passed": 20,
+    "failed": 0
+  },
+  "test_method": "Plain test functions executed individually in temporary directories by a standard-library driver; pytest and Ruff are unavailable locally. Hosted checks must be reported separately.",
+  "files": {
+    "scripts/verify_artifact.py": "0c75c127571306c04cc080354b66f1606ed5f43aeece801a26f7f5931aa70e8c",
+    "tests/test_verify_artifact_cli.py": "230e52036eb6129ece861094de0bbf159788d89835248948be188507955d9b23",
+    "docs/REPRODUCIBILITY.md": "d0891506d21a1d7fa8aa65a7f42b3359ba48664d035b91d51d074f5837ec8566"
+  },
+  "limitations": [
+    "Only the four needed files were fetched for a local bounded snapshot; this is not a full checkout or full-suite run.",
+    "All tests use generated fixtures. No scientific data, training, protected outcome, or retained study result was accessed or changed.",
+    "Historical positive and negative claims are unchanged."
+  ]
+}
