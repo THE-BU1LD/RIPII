@@ -235,3 +235,68 @@ def test_strict_source_verification_detects_added_source(tmp_path: Path) -> None
     result = _strict_source_check(repo, manifest)
     assert result.returncode == 1
     assert "ripii/new.py" in json.loads(result.stdout)["source_additions"]
+
+
+def _run_artifact_check(repo: Path, manifest: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(repo / "scripts/verify_artifact.py"),
+         "--manifest", str(manifest)],
+        cwd=repo, text=True, capture_output=True,
+    )
+
+
+def _replace_summary_and_manifest(manifest: Path, text: str) -> None:
+    summary = manifest.parent / "summary.json"
+    summary.write_text(text, encoding="utf-8")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["artifacts"][0]["sha256"] = _sha256(summary)
+    payload["artifacts"][0]["size"] = summary.stat().st_size
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_verifier_rejects_duplicate_manifest_inventory(tmp_path: Path) -> None:
+    repo, manifest = _strict_source_fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    text = '{"artifacts": [{"relative_path": "missing.txt"}], "artifacts": '
+    text += json.dumps(payload["artifacts"]) + "}"
+    manifest.write_text(text, encoding="utf-8")
+    result = _run_artifact_check(repo, manifest)
+    assert result.returncode != 0
+    assert "duplicate" in (result.stdout + result.stderr).lower()
+
+
+def test_verifier_rejects_duplicate_artifact_digest(tmp_path: Path) -> None:
+    repo, manifest = _strict_source_fixture(tmp_path)
+    text = manifest.read_text(encoding="utf-8")
+    text = text.replace('"sha256":', '"sha256": "' + "0" * 64 + '", "sha256":', 1)
+    manifest.write_text(text, encoding="utf-8")
+    result = _run_artifact_check(repo, manifest)
+    assert result.returncode != 0
+    assert "duplicate" in (result.stdout + result.stderr).lower()
+
+
+def test_strict_verifier_rejects_duplicate_source_inventory(tmp_path: Path) -> None:
+    repo, manifest = _strict_source_fixture(tmp_path)
+    summary = json.loads((manifest.parent / "summary.json").read_text(encoding="utf-8"))
+    text = '{"source_sha256": {}, "source_sha256": '
+    text += json.dumps(summary["source_sha256"]) + "}"
+    _replace_summary_and_manifest(manifest, text)
+    result = _strict_source_check(repo, manifest)
+    assert result.returncode == 1
+    payload = json.loads(result.stdout)
+    assert payload["current_source_verified"] is False
+    assert "duplicate" in payload["source_inventory_error"].lower()
+
+
+def test_strict_verifier_rejects_duplicate_source_digest(tmp_path: Path) -> None:
+    repo, manifest = _strict_source_fixture(tmp_path)
+    summary = (manifest.parent / "summary.json").read_text(encoding="utf-8")
+    summary = summary.replace('"ripii/example.py":', '"ripii/example.py": "' + "0" * 64 + '", "ripii/example.py":', 1)
+    _replace_summary_and_manifest(manifest, summary)
+    result = _strict_source_check(repo, manifest)
+    assert result.returncode == 1
+    payload = json.loads(result.stdout)
+    assert payload["current_source_verified"] is False
+    assert "duplicate" in payload["source_inventory_error"].lower()
+
+

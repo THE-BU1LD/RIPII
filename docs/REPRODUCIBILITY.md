@@ -19,6 +19,13 @@ do not carry source identities. Changed or newly added source files cause the
 strict check to fail. This verifies recorded bytes, not scientific validity or
 the authenticity of a study.
 
+Manifest JSON and the summary source inventory must have unique object keys at
+all nesting levels. Duplicate keys are rejected instead of silently selecting
+the last conflicting digest or inventory. This includes duplicate keys in an
+otherwise hash-matching summary; a byte hash alone cannot disambiguate JSON.
+The follow-up fixtures are recorded in
+`research/engineering/source_verification_20261202/`.
+
 The repair and its generated regression fixtures are recorded in
 `research/engineering/source_verification_20261125/verification.json`.
 

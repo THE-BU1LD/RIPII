@@ -9,6 +9,19 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class DuplicateJSONKey(ValueError):
+    """An evidence object cannot have two competing values for one key."""
+
+
+def unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateJSONKey(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -35,7 +48,15 @@ def main() -> None:
     failures: list[str] = []
     if manifest_path.is_symlink() or not manifest_path.is_file():
         raise SystemExit("manifest must be a regular non-symlink file")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8"),
+            object_pairs_hook=unique_json_object,
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKey) as exc:
+        raise SystemExit(f"invalid manifest JSON: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise SystemExit("manifest must be a JSON object")
     artifacts = manifest.get("artifacts")
     if not isinstance(artifacts, list):
         raise SystemExit("manifest artifacts must be a list")
@@ -110,12 +131,17 @@ def main() -> None:
         source_inventory_error = "current-source verification requires a verified summary.json"
     else:
         try:
-            summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, json.JSONDecodeError):
+            summary = json.loads(
+                summary_path.read_text(encoding="utf-8"),
+                object_pairs_hook=unique_json_object,
+            )
+        except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKey) as exc:
             summary = None
+            source_inventory_error = f"invalid summary JSON: {exc}"
         expected_sources = summary.get("source_sha256") if isinstance(summary, dict) else None
         if not isinstance(expected_sources, dict) or not expected_sources:
-            source_inventory_error = "summary source_sha256 must be a nonempty object"
+            if source_inventory_error is None:
+                source_inventory_error = "summary source_sha256 must be a nonempty object"
         else:
             for relative, expected in expected_sources.items():
                 # A source identity names a canonical repository-relative file.
@@ -187,3 +213,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
