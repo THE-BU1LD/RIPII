@@ -1,0 +1,69 @@
+{
+  "base": "a888722605d866ac373c7542d981949f2b58b2a3",
+  "python": "3.12.16",
+  "runner": "standard-library direct execution of each tmp_path test in its own TemporaryDirectory",
+  "source_sha256": {
+    "scripts/verify_artifact.py": "d5851a6e08e1eebe35b2e6669d4544f2d5905f8c0d548cb11bfa4e8139f5db35",
+    "tests/test_verify_artifact_cli.py": "cc753d00b230616b37226ccea66c5ac0a1912d52be1d5e65898a6ae727fde158"
+  },
+  "passed": 14,
+  "failed": 0,
+  "tests": [
+    {
+      "test": "test_portable_summary_is_explicit_and_still_detects_tampering",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_source_verification_detects_added_source",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_source_verification_detects_changed_source",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_source_verification_rejects_malformed_identity",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_source_verification_rejects_path_escape",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_source_verification_requires_verified_summary",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_verifier_rejects_duplicate_source_digest",
+      "status": "PASS"
+    },
+    {
+      "test": "test_strict_verifier_rejects_duplicate_source_inventory",
+      "status": "PASS"
+    },
+    {
+      "test": "test_verifier_rejects_duplicate_artifact_digest",
+      "status": "PASS"
+    },
+    {
+      "test": "test_verifier_rejects_duplicate_manifest_inventory",
+      "status": "PASS"
+    },
+    {
+      "test": "test_verify_artifact_accepts_regular_nested_artifact",
+      "status": "PASS"
+    },
+    {
+      "test": "test_verify_artifact_detects_tampering",
+      "status": "PASS"
+    },
+    {
+      "test": "test_verify_artifact_rejects_internal_symlink",
+      "status": "PASS"
+    },
+    {
+      "test": "test_verify_artifact_rejects_symlink_directory",
+      "status": "PASS"
+    }
+  ]
+}

@@ -10,6 +10,34 @@ summaries, reports, manifests, and hashes but cannot re-evaluate omitted checkpo
 Exact resume is verified on CPU. Hardware timing is descriptive and not portable.
 External dataset reproduction remains `EXTERNAL_EXECUTION_REQUIRED`.
 
+`scripts/verify_artifact.py --strict-current-source` requires a content-verified
+`summary.json` with a nonempty, valid `source_sha256` inventory. Missing source
+identities cannot establish a current-source match. The report's
+`current_source_verified` field distinguishes that check from ordinary artifact
+byte verification; default artifact verification still supports manifests that
+do not carry source identities. Changed or newly added source files cause the
+strict check to fail. This verifies recorded bytes, not scientific validity or
+the authenticity of a study.
+
+Manifest JSON and the summary source inventory must have unique object keys at
+all nesting levels. Duplicate keys are rejected instead of silently selecting
+the last conflicting digest or inventory. This includes duplicate keys in an
+otherwise hash-matching summary; a byte hash alone cannot disambiguate JSON.
+The follow-up fixtures are recorded in
+`research/engineering/source_verification_20261202/`.
+
+Artifact identities must be canonical relative POSIX paths: dot segments,
+parent traversal, repeated separators, and backslashes are rejected before
+filesystem reads or portable `runs/` omissions. This prevents aliases from
+inflating the verified-artifact count and prevents a path such as
+`runs/../missing.txt` from being silently omitted as a run artifact. Canonical
+run paths retain the explicitly reported portable-summary omission.
+The generated path-contract counterexamples and before/after receipts are in
+`research/engineering/artifact_paths_20261202/`.
+
+The repair and its generated regression fixtures are recorded in
+`research/engineering/source_verification_20261125/verification.json`.
+
 Create a deterministic, complete byte archive of any retained run with:
 
 ```bash
@@ -55,3 +83,4 @@ python scripts/profile_world_efficiency.py \
 
 This is inference profiling on the recorded host. It does not compute-match training,
 and its profiler count covers only supported PyTorch operators.
+
