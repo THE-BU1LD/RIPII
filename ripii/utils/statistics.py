@@ -38,16 +38,23 @@ def exact_sign_flip_pvalue(differences: Sequence[float]) -> float:
         raise ValueError(
             "exact sign-flip enumeration supports at most 20 nonzero pairs"
         )
-    observed = abs(sum(values) / len(values))
+    # Every finite binary64 value has an exact integer ratio whose denominator
+    # is a power of two. Scale all ratios to a common denominator; comparing
+    # integer sums is equivalent to comparing absolute means. This avoids
+    # overflow, underflow and scale-dependent floating-point tie thresholds.
+    ratios = [value.as_integer_ratio() for value in values]
+    denominator = max(divisor for _, divisor in ratios)
+    scaled = [
+        numerator * (denominator // divisor) for numerator, divisor in ratios
+    ]
+    observed = abs(sum(scaled))
     extreme = 0
-    total = 2 ** len(values)
-    tolerance = 1e-15
-    for signs in itertools.product((-1.0, 1.0), repeat=len(values)):
+    total = 2 ** len(scaled)
+    for signs in itertools.product((-1, 1), repeat=len(scaled)):
         statistic = abs(
-            sum(sign * value for sign, value in zip(signs, values, strict=False))
-            / len(values)
+            sum(sign * value for sign, value in zip(signs, scaled, strict=True))
         )
-        extreme += statistic + tolerance >= observed
+        extreme += statistic >= observed
     return extreme / total
 
 
