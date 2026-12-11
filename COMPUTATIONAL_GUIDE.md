@@ -30,3 +30,5 @@ Prior pinned push runs CI 47074529301 and quality 48006982279 completed successf
 The new prospective statistics change replaces scale-dependent ties with exact integer comparisons of the same finite binary64 inputs. 94 isolated generated-fixture checks passed, including 80 comparisons with an independent rational oracle. No historical results or manifests were regenerated. Full CI is required before using the candidate.
 
 This navigation document and any new maintenance changes dated 2026-12-11 were prepared with AI assistance. They are not evidence of pre-existing human programming contributions; the pinned source history above can be inspected independently.
+
+Dependency maintenance (11 December 2026): uv regenerated the lock with filelock 4.3.2 (previous 4.2.4); no other package versions changed. Offline lock checks and a direct pinned-requirements pip-audit reported no known vulnerabilities. The first local pip dry-run audit was blocked by temporary-disk capacity; the direct no-deps pinned audit passed. The previous code candidate passed full CI and quality, but the hosted dependency audit failed before this repair. Final exact-head checks remain required.

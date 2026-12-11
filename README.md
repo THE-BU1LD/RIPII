@@ -4,7 +4,7 @@ Python/PyTorch research toolkit for structured latent representations and object
 
 ## Start here
 
-The locked development environment currently has a dependency-audit finding. Review [the code](ripii/) and [current checks](https://github.com/THE-BU1LD/RIPII/actions) before installing; use an isolated development environment.
+Use an isolated development environment. The lock pins the dependencies; review [current CI checks](https://github.com/THE-BU1LD/RIPII/actions) before installing or deployment.
 
 ```bash
 uv sync --locked --extra dev
