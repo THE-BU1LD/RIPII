@@ -40,3 +40,14 @@ def test_practical_equivalence_uses_paired_relative_margin() -> None:
     assert outside["descriptive_decision"] == "not_within_margin"
     with pytest.raises(ValueError, match="baselines positive"):
         practical_equivalence_summary([1.0], [0.0])
+
+
+def test_exact_sign_flip_is_scale_invariant_for_representable_equal_pairs() -> None:
+    for value in (1e-200, 1.0, 1e300, float.fromhex("0x0.0000000000001p-1022")):
+        assert exact_sign_flip_pvalue([value] * 3) == 0.25
+
+
+def test_exact_sign_flip_handles_finite_values_whose_sum_overflows() -> None:
+    maximum = float.fromhex("0x1.fffffffffffffp+1023")
+    assert exact_sign_flip_pvalue([maximum, maximum, maximum]) == 0.25
+    assert exact_sign_flip_pvalue([maximum, -maximum]) == 1.0

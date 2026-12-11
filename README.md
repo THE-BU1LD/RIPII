@@ -1,5 +1,7 @@
 # RIPII
 
+[Computational overview and recorded source provenance](COMPUTATIONAL_GUIDE.md)
+
 RIPII is an experimental object-state dynamics and structured-latent toolkit built
 around learned soft grouping, latent graph refinement, and optional discrete motifs.
 It has no validated performance, novelty, or publication claim; see
