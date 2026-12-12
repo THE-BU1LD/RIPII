@@ -26,7 +26,11 @@ This checks the protocol and three summaries against the manifest. The verifier 
 
 ## Explore the model
 
-Start with the [model implementation](ripii/models/ripii.py) and [simulation code](ripii/world/). To run the tests and inspect the simulation commands, install uv and run
+[Two short functions](ripii/models/ripii.py#L183-L201) show how the model represents structure. `split_nodes` reshapes a learned projection into a batch of nodes, each with its own feature vector. `encode_hierarchy` returns both the intermediate stages and the final representation. This makes it possible to inspect what changes across levels.
+
+See the [simulation code](ripii/world/) for the separate object-state experiments.
+
+To run the tests and inspect the simulation commands, install uv and run
 
 ```bash
 uv sync --locked --extra dev
